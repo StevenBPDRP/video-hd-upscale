@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频高清化"
+  short_description: "本地 4K 视频高清化：Lanczos+CAS 忠实版与 Real-ESRGAN AI 超分版"
+  default_prompt: "用 $video-hd-upscale 把这段视频高清化到 4K，生成 4K 高清版和 AI 超分版并附画质对比图。"
