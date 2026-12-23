@@ -1,5 +1,7 @@
 # video-hd-upscale
 
+**中文** | [English](#english)
+
 把低码率 / 低分辨率的视频做成 4K——给 Codex / WorkBuddy 等 Agent 用的本地「视频高清化」skill（也完全可以当普通命令行工具用）。
 
 - **4K高清版（默认，首选）**：ffmpeg Lanczos 放大 + CAS 锐化 + H.264 CRF14 高码率 + 音频响度标准化。**文字 100% 忠实**，速度快（23 秒片子约 20 秒）。
@@ -23,7 +25,7 @@
 
 ```bash
 # Codex（其他支持 Agent Skills 的工具同理，放进它的 skills 目录或导入 zip）
-git clone https://github.com/<your-name>/video-hd-upscale ~/.codex/skills/video-hd-upscale
+git clone https://github.com/StevenBPDRP/video-hd-upscale ~/.codex/skills/video-hd-upscale
 ```
 
 ### 2. 一次性安装运行环境
@@ -140,5 +142,153 @@ video-hd-upscale/
 | FFmpeg（外部命令，不随仓库分发） | 取决于你安装的构建（LGPL/GPL） |
 
 ## License
+
+[MIT](LICENSE)
+
+---
+
+[中文](#video-hd-upscale) | **English**
+
+## English
+
+Turn low-bitrate / low-resolution videos into 4K — a local **video HD upscaling** skill for Codex, WorkBuddy and other Agent Skills-compatible tools (also works as a plain CLI toolkit).
+
+- **4K HD edition (default, recommended)**: ffmpeg Lanczos upscale + CAS sharpening + high-bitrate H.264 CRF 14 + audio loudness normalization. **Text stays 100% faithful**; fast (~20 s for a 23 s clip).
+- **4K AI upscale edition (optional)**: Real-ESRGAN `realesr-animevideov3-x2`, 2× frame-by-frame. Sharper strokes, but 10px-level grey text may get slightly altered glyphs — the skill warns about this.
+- **Comparison image**: original ×2 / 4K HD / 4K AI, same region, three columns at 100%.
+- **Cross-platform**: the same Python scripts on Windows / macOS / Linux; `setup_env.py` installs the venv and models under `~/VideoUpscaleToolkit`.
+- **Model update check**: `scripts/check_updates.py` checks PyPI for newer versions; it asks the user before updating and never updates automatically.
+
+### Good fit / Not a fit
+
+| Good fit | Not a fit |
+|---|---|
+| Screen recordings, slide decks, UI demos, text-heavy videos | Plain transcoding / editing / compression (just use ffmpeg) |
+| Low-bitrate (e.g. 300 kbps) 1080p clips | “True 4K detail” — upscaling a 1080p source cannot create real detail |
+
+### Quick start
+
+#### 1. Install the skill
+
+The repo root is the skill itself (`SKILL.md` + `scripts/` + `references/`).
+
+```bash
+# Codex (same idea for WorkBuddy or any Agent Skills-compatible tool: drop the folder
+# into its skills directory, or import the zip)
+git clone https://github.com/StevenBPDRP/video-hd-upscale ~/.codex/skills/video-hd-upscale
+```
+
+#### 2. One-time environment setup
+
+Prerequisites: **Python 3.8–3.12** (3.10–3.12 recommended), **ffmpeg / ffprobe**.
+
+```bash
+# Windows
+winget install Gyan.FFmpeg
+winget install Python.Python.3.12      # if Python is missing
+# macOS
+brew install ffmpeg                    # brew install python@3.12
+# Linux
+sudo apt install ffmpeg
+```
+
+```bash
+cd ~/.codex/skills/video-hd-upscale
+python scripts/setup_env.py
+# In mainland China you may add a PyPI mirror:
+python scripts/setup_env.py --index-url https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+`setup_env.py` creates a venv in `~/VideoUpscaleToolkit` (Windows: `C:\Users\<you>\VideoUpscaleToolkit`), installs `opencv-python-headless / numpy / pillow` and `realesrgan-ncnn-py==2.0.0` (**the wheel bundles all Real-ESRGAN models**), copies the models to `models/realesrgan/` and writes SHA256 checksums.
+
+#### 3. Run
+
+`$PY` = the toolkit Python: macOS/Linux `~/VideoUpscaleToolkit/venv/bin/python`, Windows `%USERPROFILE%\VideoUpscaleToolkit\venv\Scripts\python.exe`.
+
+```bash
+# Inspect the source: resolution / fps / bitrate / loudness / scene cuts / 1fps sheet / sample frames
+"$PY" scripts/probe_video.py "input.mp4" /tmp/vid_probe
+
+# 4K HD edition (default, text-faithful)
+"$PY" scripts/make_4k_hd.py "input.mp4" "output_4K-hd.mp4"
+
+# 4K AI upscale edition (GPU; ~15 min for a 23 s 1080p@24 clip; add --cpu if GPU init fails)
+"$PY" scripts/ai_video.py "input.mp4" "output_4K-ai.mp4" realesr-animevideov3-x2
+
+# 3-column comparison image (--box is in 4K coordinates; --ai is optional)
+"$PY" scripts/make_compare.py --out compare.png \
+  --orig f_0.5.png --hd final_0.5.png --ai ai_0.5.png \
+  --box 150,540,1750,1440 --title "Title slide · 0.5 s"
+```
+
+Or simply tell your agent: **“Use $video-hd-upscale to upscale this video to 4K”** — it follows `SKILL.md`
+(check for model updates → probe source → pick edition → render → verify → comparison image).
+
+### Scripts
+
+| Script | Purpose |
+|---|---|
+| `setup_env.py` | One-time setup: venv + dependencies + realesrgan-ncnn-py (bundled models) + copy models + SHA256 |
+| `probe_video.py` | Inspect source: ffprobe summary, loudness, scene cuts, 1fps sheet, sample frames |
+| `make_4k_hd.py` | 4K HD edition: Lanczos + CAS + x264 CRF14 + audio normalization (no AI model) |
+| `ai_video.py` | 4K AI upscale edition: Real-ESRGAN `realesr-animevideov3-x2`, `--cpu` fallback |
+| `make_compare.py` | 3-column comparison image (auto-detects Chinese fonts on macOS / Windows / Linux) |
+| `upscale_frame.py` | Single-frame upscaling (model experiments) |
+| `check_updates.py` | Check PyPI for a newer package (models ship inside the package) |
+| `paths.py` / `sr_models.py` | Locate the toolkit directory / load models from `models/` |
+
+### Default output specs
+
+- 3840×2160, **original frame rate, no frame interpolation** (interpolating screen recordings causes jelly motion around text)
+- Video: H.264 High@5.1, yuv420p, bt709, CRF 14, `+faststart`
+- Audio: AAC 192k / 48 kHz / stereo; `pan` to stereo first, then `loudnorm` to −16 LUFS (the wrong order is off by 3 dB)
+- Naming convention: `<name>_4K高清版.mp4`, `<name>_4K_AI超分版.mp4`, `<name>_画质对比.png`
+
+### Which edition should I use?
+
+- Text-heavy content (UI / screen recordings / slides) → start with the **4K HD edition**: 100% faithful text and fast.
+- Want extra sharpness and can accept small glyph changes → also render the **AI upscale edition** and compare both.
+- Measured on text-heavy footage: `realesr-animevideov3-x2` sharpens big titles but turns 10–12px grey text into look-alike glyphs; `realesrgan-x4plus` / `x4plus-anime` are far too slow; Real-CUGAN blurs small text into noise. See `references/models.md`.
+
+### Directory structure
+
+```
+video-hd-upscale/
+├── SKILL.md                 # workflow instructions for the agent
+├── README.md                # this file
+├── LICENSE                  # MIT
+├── agents/openai.yaml       # display name / default prompt (UI metadata)
+├── scripts/                 # all scripts (cross-platform Python)
+└── references/
+    ├── models.md            # model sources / inventory / benchmarks / update steps
+    └── troubleshooting.md   # pitfalls (sandboxed GPU, loudnorm order, color matrix, Windows…)
+```
+
+> Runtime `venv/`, `models/` and `wheels/` are not committed (excluded by `.gitignore`) — `setup_env.py` installs them.
+
+### Models & version
+
+- Models: official Real-ESRGAN weights, shipped inside the `realesrgan-ncnn-py 2.0.0` wheel (released 2023-12-30, currently latest).
+- Official fallback download: <https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0>
+- Run `scripts/check_updates.py` before upgrading; ask the user first if a newer version exists.
+
+### Known limitations
+
+- If the source is 1080p, “4K” is an upscale — no new real detail is created; however, raising the bitrate from a few hundred kbps to several Mbps removes visible compression blocks.
+- The AI edition redraws details, so small text may distort; prefer the 4K HD edition for delivery.
+- `ai_video.py` currently assumes 1920×1080@24fps → 3840×2160@24fps (edit `W/H/OW/OH/FPS` at the top of the script for other sources).
+
+### Third-party components & licenses
+
+This repo contains only scripts and docs — no model weights, binaries or FFmpeg. Third-party components installed at runtime:
+
+| Component | License |
+|---|---|
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (models) | BSD-3-Clause |
+| [ncnn](https://github.com/Tencent/ncnn) | BSD-3-Clause |
+| [realesrgan-ncnn-py](https://github.com/Final2x/realesrgan-ncnn-py) | BSD-3-Clause |
+| FFmpeg (external command, not bundled) | depends on your build (LGPL/GPL) |
+
+### License
 
 [MIT](LICENSE)
